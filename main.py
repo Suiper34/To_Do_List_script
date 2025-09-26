@@ -67,7 +67,7 @@ def to_do_list() -> None:
             raise ValueError(
                 'Invalid input! Enter \'y\' for yes or \'n\' for no.')
 
-        if answer in ('n', 'no'):
+        if answer in {'n', 'no'}:
             return
 
         task_to_delete: str = input('\nEnter task name to delete:\n').strip()
@@ -94,7 +94,7 @@ def to_do_list() -> None:
         if answer not in ('y', 'n', 'no', 'yes'):
             raise ValueError("Invalid input! Enter 'y' for yes or 'n' for no.")
 
-        if answer in ('n', 'no'):
+        if answer in {'n', 'no'}:
             return
 
         task_name: str = input(
@@ -121,8 +121,8 @@ def to_do_list() -> None:
     if not user_preference:
         raise ValueError('No command entered!')
 
-    normalized_pref = user_preference.lower(
-    ) if not user_preference.isnumeric() else user_preference
+    normalized_pref = user_preference if user_preference.isnumeric() else \
+        user_preference.lower()
 
     if normalized_pref not in ('1', '2', '3', 'add', 'view', 'delete'):
         raise ValueError(
@@ -130,7 +130,7 @@ def to_do_list() -> None:
                 2 or \'view\' to view tasks, 3 or \'delete\' to delete task.'
         )
 
-    if normalized_pref in ('1', 'add'):
+    if normalized_pref in {'1', 'add'}:
         task_to_add: str = input('\nAdd task: ').strip()
         if not task_to_add:
             raise ValueError('Task should not be empty!')
@@ -152,7 +152,7 @@ def to_do_list() -> None:
         except Exception as e:
             raise RuntimeError(f'failed to add task: {e}')
 
-    elif normalized_pref in ('2', 'view'):
+    elif normalized_pref in {'2', 'view'}:
         df = load_tasks_df()
         if df.empty:
             print('\nNo tasks found.')
@@ -162,7 +162,7 @@ def to_do_list() -> None:
 
         complete_status()
 
-    elif normalized_pref in ('3', 'delete'):
+    elif normalized_pref in {'3', 'delete'}:
         delete_task()
 
 
