@@ -26,7 +26,7 @@ def to_do_list() -> None:
 
     to_do_list_path: str = path.join(file_dir, to_do_list_file)
 
-    def load_df() -> pd.DataFrame:
+    def load_tasks_df() -> pd.DataFrame:
         """
         Load DataFrame from CSV, creating a header if file missing or empty.
         """
@@ -54,3 +54,60 @@ def to_do_list() -> None:
             df.to_csv(to_do_list_path, index=False, encoding='utf-8')
         except Exception as e:
             raise RuntimeError('failed to save to-do list file:', e)
+
+    def normalize(text: str) -> str:
+        return (text or '').strip().lower()
+
+    def delete_task() -> None:
+        """Prompt user and delete the specified task if present."""
+        try:
+            answer: str = input(
+                '\nWanna delete a task? (y/n): ').strip().lower()
+        except KeyboardInterrupt:
+            raise
+        if answer not in ('y', 'yes', 'n', 'no'):
+            raise ValueError('Invalid input! Enter \'y\' for yes or \'n\' for no.')
+
+        if answer in ('n', 'no'):
+            return
+
+        task_to_delete: str = input('\nEnter task name to delete:\n').strip()
+        if not task_to_delete:
+            raise ValueError('Task name must not be empty.')
+
+        df = load_tasks_df()
+        task = df['Tasks'].astype(str).str.strip().str.lower()
+        matches: bool = task == normalize(task_to_delete)
+        if not matches.any():
+            raise ValueError(f'\'{task_to_delete}\' is not in tasks list.')
+
+        df = df.loc[~matches].reset_index(drop=True)
+        save_df(df)
+        print(f"Deleted {task_to_delete}!")
+
+    def complete_status() -> None:
+        """Prompt user to mark a task as completed."""
+
+        answer: str = input(
+                'Would you like to mark any task as completed? (y/n): '
+            ).strip().lower()
+
+        if answer not in ('y', 'n', 'no', 'yes'):
+            raise ValueError("Invalid input! Enter 'y' for yes or 'n' for no.")
+
+        if answer in ('n', 'no'):
+            return
+
+        task_name: str = input(
+            '\nEnter the name of the task to mark as completed:\n').strip()
+        if not task_name:
+            raise ValueError('Task name must not be empty.')
+
+        df = load_tasks_df()
+        task: str = df['Tasks'].astype(str).str.strip().str.lower()
+        matches: bool = task == normalize(task_name)
+        if not matches.any():
+            raise ValueError(f"'{task_name}' is not in tasks list.")
+        df.loc[matches, 'Completed Tasks'] = 'Completed'
+        save_df(df)
+        print(f'Marked \'{task_name}\' as \'Completed\'.')
