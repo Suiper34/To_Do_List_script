@@ -1,6 +1,8 @@
+from __future__ import annotations
+
 from os import makedirs, path
 
-import pandas as pd
+from pandas import DataFrame, Series, read_csv
 
 
 def to_do_list() -> None:
@@ -15,43 +17,54 @@ def to_do_list() -> None:
     user inputs. File and pandas-related errors are raised as RuntimeError
     with context.
     """
+
     to_do_list_file: str = 'To_Do_List.csv'
     file_dir = path.join('.', 'To Do List')
 
     try:
         makedirs(file_dir, exist_ok=True)
+
     except OSError as e:
         raise RuntimeError(
             f'could not create directory "{file_dir}":', e)
 
     to_do_list_path: str = path.join(file_dir, to_do_list_file)
 
-    def load_tasks_df() -> pd.DataFrame:
+    def load_tasks_df() -> DataFrame:
         """
         Load DataFrame from CSV, creating a header if file missing or empty.
         """
         if not path.isfile(to_do_list_path) or \
                 path.getsize(to_do_list_path) == 0:
-            df = pd.DataFrame(columns=['Tasks', 'Completed Tasks'])
+            df = DataFrame(columns=['Tasks', 'Completed Tasks'])
             try:
                 df.to_csv(to_do_list_path, index=False, encoding='utf-8')
+
             except Exception as e:
                 raise RuntimeError(
                     f'failed to create to-do list file: {e}')
+
             return df
+
         try:
-            df = pd.read_csv(to_do_list_path, dtype=str, keep_default_na=False)
+            df: DataFrame = read_csv(
+                to_do_list_path, dtype=str, keep_default_na=False
+            )
             for column in ('Tasks', 'Completed Tasks'):
                 if column not in df.columns:
                     df[column] = ''
+
             return df
+
         except Exception as e:
             raise RuntimeError(f'failed to read to-do list file: {e}')
 
-    def save_df(df: pd.DataFrame) -> None:
+    def save_df(df: DataFrame) -> None:
         """Save DataFrame to CSV (overwrite)."""
+
         try:
             df.to_csv(to_do_list_path, index=False, encoding='utf-8')
+
         except Exception as e:
             raise RuntimeError(f'failed to save to-do list file: {e}')
 
@@ -74,13 +87,14 @@ def to_do_list() -> None:
         if not task_to_delete:
             raise ValueError('Task name must not be empty.')
 
-        df = load_tasks_df()
-        task = df['Tasks'].astype(str).str.strip().str.lower()
+        df: DataFrame = load_tasks_df()
+        task: Series[str] = df['Tasks'].astype(str).str.strip().str.lower()
         matches: bool = task == normalize(task_to_delete)
+
         if not matches.any():
             raise ValueError(f'\'{task_to_delete}\' is not in tasks list.')
 
-        df = df.loc[~matches].reset_index(drop=True)
+        df: DataFrame = df.loc[not matches].reset_index(drop=True)
         save_df(df)
         print(f"Deleted {task_to_delete}!")
 
@@ -102,9 +116,10 @@ def to_do_list() -> None:
         if not task_name:
             raise ValueError('Task name must not be empty.')
 
-        df = load_tasks_df()
+        df: DataFrame = load_tasks_df()
         task: str = df['Tasks'].astype(str).str.strip().str.lower()
         matches: bool = task == normalize(task_name)
+
         if not matches.any():
             raise ValueError(f'\'{task_name}\' is not in tasks list.')
         df.loc[matches, 'Completed Tasks'] = 'Completed'
@@ -121,7 +136,7 @@ def to_do_list() -> None:
     if not user_preference:
         raise ValueError('No command entered!')
 
-    normalized_pref = user_preference if user_preference.isnumeric() else \
+    normalized_pref: str = user_preference if user_preference.isnumeric() else\
         user_preference.lower()
 
     if normalized_pref not in ('1', '2', '3', 'add', 'view', 'delete'):
@@ -135,27 +150,29 @@ def to_do_list() -> None:
         if not task_to_add:
             raise ValueError('Task should not be empty!')
 
-        add_task = {
+        add_task: dict[str, str] = {
             'Tasks': task_to_add,
             'Completed Tasks': 'Not done'
         }
 
         # append new row to CSV (create file if missing)
         try:
-            file_exists = path.isfile(
+            file_exists: bool = path.isfile(
                 to_do_list_path) and path.getsize(to_do_list_path) > 0
-            add_df = pd.DataFrame([add_task])
+            add_df: DataFrame = DataFrame([add_task])
             add_df.to_csv(to_do_list_path, mode='a',
                           header=not file_exists,
                           index=False, encoding='utf-8')
             print(f"Added task: {task_to_add}")
+
         except Exception as e:
             raise RuntimeError(f'failed to add task: {e}')
 
     elif normalized_pref in {'2', 'view'}:
-        df = load_tasks_df()
+        df: DataFrame = load_tasks_df()
         if df.empty:
             print('\nNo tasks found.')
+
         else:
             print('\nCurrent tasks:')
             print(df.to_string(index=False))
@@ -166,4 +183,5 @@ def to_do_list() -> None:
         delete_task()
 
 
-to_do_list()
+if __name__ == '__main__':
+    to_do_list()
